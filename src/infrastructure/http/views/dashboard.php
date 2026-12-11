@@ -1,4 +1,16 @@
-<?php use PlexStats\Shared\BasePath; ?>
+<?php
+use PlexStats\Shared\BasePath;
+
+/**
+ * Variables inyectadas por DashboardController::show() vía extract(compact(...)).
+ *
+ * @var int   $currentYear
+ * @var int[] $years
+ * @var int   $currentUserId
+ * @var int   $cacheRefreshLockedUntil
+ * @var int   $cacheRefreshTtlSeconds
+ */
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
