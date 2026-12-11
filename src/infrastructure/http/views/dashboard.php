@@ -1,3 +1,4 @@
+<?php use PlexStats\Shared\BasePath; ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -7,7 +8,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-  <link rel="stylesheet" href="/public/assets/css/style.css">
+  <link rel="stylesheet" href="<?= BasePath::url('/public/assets/css/style.css') ?>">
 </head>
 <body>
 
@@ -32,7 +33,7 @@
           <?php endforeach ?>
         </select>
       </div>
-      <a href="/logout" class="btn btn-outline-secondary btn-sm">
+      <a href="<?= BasePath::url('/logout') ?>" class="btn btn-outline-secondary btn-sm">
         <i class="fas fa-right-from-bracket me-1"></i>Salir
       </a>
     </div>
@@ -95,6 +96,8 @@
               <th>Tipo</th>
               <th class="text-end">Solicitudes</th>
               <th class="text-end">Vistas</th>
+              <th class="text-end">No vistas</th>
+              <th class="text-end">Pendientes</th>
               <th class="text-end pe-3">Total</th>
             </tr>
           </thead>
@@ -203,13 +206,13 @@
 
   </div><!-- /detailView -->
 
-  <script src="/public/assets/js/jquery.min.js"></script>
+  <script src="<?= BasePath::url('/public/assets/js/jquery.min.js') ?>"></script>
   <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
   <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
   <script>var CURRENT_USER_ID = <?= (int)$currentUserId ?>;</script>
   <script>var CACHE_REFRESH_LOCKED_UNTIL = <?= (int)$cacheRefreshLockedUntil ?>;</script>
   <script>var CACHE_REFRESH_TTL_SECONDS = <?= (int)$cacheRefreshTtlSeconds ?>;</script>
-  <script src="/public/assets/js/app.js"></script>
+  <script src="<?= BasePath::url('/public/assets/js/app.js') ?>"></script>
 
 </body>
 </html>

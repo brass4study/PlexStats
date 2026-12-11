@@ -40,6 +40,7 @@ final class UserRequestsApiController
                     'mediaType'   => $request->mediaType,
                     'posterPath'  => $request->posterPath,
                     'ratingKey'   => $request->ratingKey,
+                    'available'   => $request->available,
                     'watched'     => $request->watched,
                     'requestedAt' => $request->requestedAt,
                     'genres'      => $request->genres,

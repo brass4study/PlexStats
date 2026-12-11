@@ -12,6 +12,7 @@ final class MediaRequest
         public readonly string $mediaType,
         public readonly string $posterPath,
         public readonly int    $ratingKey,
+        public readonly bool   $available,
         public readonly bool   $watched,
         public readonly string $requestedAt,
         public readonly array  $genres = [],

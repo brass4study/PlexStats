@@ -6,6 +6,7 @@ namespace PlexStats\Infrastructure\Http\Controllers;
 
 use PlexStats\Infrastructure\Adapters\OverseerrAuthService;
 use PlexStats\Infrastructure\Adapters\PlexAuthService;
+use PlexStats\Shared\BasePath;
 use Throwable;
 
 /**
@@ -19,8 +20,6 @@ use Throwable;
  */
 final class AuthController
 {
-    private const REDIRECT_LOGIN = 'Location: /login';
-
     public function __construct(
         private readonly PlexAuthService      $plexAuth,
         private readonly OverseerrAuthService $overseerrAuth,
@@ -32,7 +31,7 @@ final class AuthController
     public function showLogin(): void
     {
         if (!empty($_SESSION['authenticated'])) {
-            header('Location: /');
+            header('Location: ' . BasePath::url('/'));
             exit;
         }
 
@@ -58,8 +57,7 @@ final class AuthController
             exit;
         } catch (Throwable $e) {
             $_SESSION['auth_error'] = 'No se pudo iniciar la autenticación con Plex: ' . $e->getMessage();
-            header(self::REDIRECT_LOGIN);
-            exit;
+            $this->redirectToLogin();
         }
     }
 
@@ -70,8 +68,7 @@ final class AuthController
         $pinId = (int)($_SESSION['plex_pin_id'] ?? 0);
 
         if ($pinId === 0) {
-            header(self::REDIRECT_LOGIN);
-            exit;
+            $this->redirectToLogin();
         }
 
         try {
@@ -80,8 +77,7 @@ final class AuthController
 
             if (!$token) {
                 $_SESSION['auth_error'] = 'No se completó la autorización en Plex. Inténtalo de nuevo.';
-                header(self::REDIRECT_LOGIN);
-                exit;
+                $this->redirectToLogin();
             }
 
             $user = $this->overseerrAuth->authenticateWithPlexToken($token);
@@ -94,13 +90,12 @@ final class AuthController
             $_SESSION['user_name']     = $user['displayName'] ?? $user['plexUsername'] ?? 'Usuario';
             $_SESSION['user_avatar']   = (string)($user['avatar'] ?? '');
 
-            header('Location: /');
+            header('Location: ' . BasePath::url('/'));
             exit;
         } catch (Throwable $e) {
             unset($_SESSION['plex_pin_id']);
             $_SESSION['auth_error'] = $e->getMessage();
-            header(self::REDIRECT_LOGIN);
-            exit;
+            $this->redirectToLogin();
         }
     }
 
@@ -124,7 +119,12 @@ final class AuthController
         }
 
         session_destroy();
-        header(self::REDIRECT_LOGIN);
+        $this->redirectToLogin();
+    }
+
+    private function redirectToLogin(): void
+    {
+        header('Location: ' . BasePath::url('/login'));
         exit;
     }
 }

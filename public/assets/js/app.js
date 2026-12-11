@@ -115,7 +115,7 @@
 
     button.disabled = true;
 
-    fetch('/api/cache/refresh', { method: 'POST' })
+    fetch('api/cache/refresh', { method: 'POST' })
       .then(function (r) {
         return r.json().then(function (data) {
           if (!r.ok) {
@@ -164,7 +164,7 @@
   // -- Pipeline de carga en 3 pasos --
 
   function loadMainStats(year) {
-    return fetch('/api/request-counts?year=' + encodeURIComponent(year))
+    return fetch('api/request-counts?year=' + encodeURIComponent(year))
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
@@ -172,8 +172,9 @@
       .then(function (data) {
         if (data.error) throw new Error(data.error);
         updateRequestCounts(data.byUser, data.total, data.active);
+        updatePendingCounts(data.pendingByUser, data.pendingTotal);
 
-        return fetch('/api/watch-counts?year=' + encodeURIComponent(year));
+        return fetch('api/watch-counts?year=' + encodeURIComponent(year));
       })
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -182,6 +183,7 @@
       .then(function (data) {
         if (data.error) throw new Error(data.error);
         updateWatchCounts(data.byUser, data.total);
+        updateUnwatchedCounts(data.unwatchedByUser, data.unwatchedTotal);
         mainStatsLoadedForYear = year;
       });
   }
@@ -223,7 +225,7 @@
     document.getElementById('usersTableBody').innerHTML = '';
 
     // Paso 1: usuarios
-    fetch('/api/users')
+    fetch('api/users')
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
@@ -265,6 +267,8 @@
           '<td>' + typeBadge(u.userType, u.permissions) + '</td>' +
           '<td class="text-end"><span id="req-' + u.id + '" class="req-count">' + spinner + '</span></td>' +
           '<td class="text-end"><span id="watch-' + u.id + '" class="req-count">' + spinner + '</span></td>' +
+          '<td class="text-end"><span id="unwatched-' + u.id + '" class="req-count">' + spinner + '</span></td>' +
+          '<td class="text-end"><span id="pending-' + u.id + '" class="req-count">' + spinner + '</span></td>' +
           '<td class="text-end pe-3 text-muted">' + u.requestCount + '</td>' +
         '</tr>'
       );
@@ -290,6 +294,15 @@
     document.getElementById('statActive').textContent = active;
   }
 
+  function updatePendingCounts(byUser, total) {
+    document.querySelectorAll('[id^="pending-"]').forEach(function (span) {
+      const uid   = span.id.slice(8);
+      const count = byUser[uid] || 0;
+      span.className   = 'req-count' + (count === 0 ? ' zero' : ' text-info');
+      span.textContent = count;
+    });
+  }
+
   function updateWatchCounts(byUser, total) {
     document.querySelectorAll('[id^="watch-"]').forEach(function (span) {
       const uid   = span.id.slice(6);
@@ -300,11 +313,20 @@
     document.getElementById('statWatched').textContent = total.toLocaleString('es-ES');
   }
 
+  function updateUnwatchedCounts(byUser, total) {
+    document.querySelectorAll('[id^="unwatched-"]').forEach(function (span) {
+      const uid   = span.id.slice(10);
+      const count = byUser[uid] || 0;
+      span.className   = 'req-count' + (count === 0 ? ' zero' : ' text-warning');
+      span.textContent = count;
+    });
+  }
+
   function applyDetailFilters() {
     const q = document.getElementById('detailSearch').value.trim().toLowerCase();
     const filtered = allRequests.filter(function (r) {
       if (currentDetailFilter === 'watched' && !r.watched) return false;
-      if (currentDetailFilter === 'unwatched' && r.watched) return false;
+      if (currentDetailFilter === 'unwatched' && (r.watched || !r.available)) return false;
       if (q && !r.title.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -383,7 +405,7 @@
     });
     allRequests = [];
 
-    fetch('/api/user?userId=' + userId)
+    fetch('api/user?userId=' + userId)
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
@@ -407,7 +429,7 @@
         // Si falla metadatos, mantenemos placeholder para no bloquear la vista.
       });
 
-    fetch('/api/user-requests?userId=' + userId + '&year=' + encodeURIComponent(currentYear))
+    fetch('api/user-requests?userId=' + userId + '&year=' + encodeURIComponent(currentYear))
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
@@ -427,12 +449,13 @@
     document.getElementById('detailLoading').classList.add('d-none');
 
     allRequests = data.requests || [];
-    const watched = allRequests.filter(function (r) { return r.watched; }).length;
+    const watched   = allRequests.filter(function (r) { return r.watched; }).length;
+    const unwatched = allRequests.filter(function (r) { return r.available && !r.watched; }).length;
     const profile = data.profile || {};
 
     document.getElementById('detailTotal').textContent     = allRequests.length.toLocaleString('es-ES');
     document.getElementById('detailWatched').textContent   = watched.toLocaleString('es-ES');
-    document.getElementById('detailUnwatched').textContent = (allRequests.length - watched).toLocaleString('es-ES');
+    document.getElementById('detailUnwatched').textContent = unwatched.toLocaleString('es-ES');
     document.getElementById('detailWatchRate').textContent = (profile.watchedPercentage ?? 0).toLocaleString('es-ES') + '%';
     document.getElementById('detailMovieRatio').textContent = (profile.movieCount ?? 0).toLocaleString('es-ES') + ' (' + (profile.moviePercentage ?? 0).toLocaleString('es-ES') + '%)';
     document.getElementById('detailTvRatio').textContent = (profile.tvCount ?? 0).toLocaleString('es-ES') + ' (' + (profile.tvPercentage ?? 0).toLocaleString('es-ES') + '%)';

@@ -27,12 +27,27 @@ final class RequestCountsApiController
             $total  = (int)array_sum($byUser);
             $active = count($byUser);
 
+            // getRequestedRatingKeysByUserForYear excluye las solicitudes sin
+            // ratingKey (no disponibles aún en Plex), así que la diferencia con
+            // el total solicitado son las pendientes de disponibilidad.
+            $availableByUser = $this->userRepository->getRequestedRatingKeysByUserForYear($year);
+            $pendingByUser   = [];
+            $pendingTotal    = 0;
+
+            foreach ($byUser as $overseerrUserId => $count) {
+                $pending = max(0, $count - count($availableByUser[$overseerrUserId] ?? []));
+                $pendingByUser[$overseerrUserId] = $pending;
+                $pendingTotal += $pending;
+            }
+
             echo json_encode(
                 [
-                    'year'   => $year,
-                    'total'  => $total,
-                    'active' => $active,
-                    'byUser' => $byUser,
+                    'year'          => $year,
+                    'total'         => $total,
+                    'active'        => $active,
+                    'byUser'        => $byUser,
+                    'pendingByUser' => $pendingByUser,
+                    'pendingTotal'  => $pendingTotal,
                 ],
                 JSON_THROW_ON_ERROR,
             );

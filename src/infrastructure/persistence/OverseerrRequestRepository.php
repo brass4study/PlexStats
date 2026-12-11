@@ -43,6 +43,7 @@ final class OverseerrRequestRepository implements RequestRepositoryInterface
                 mediaType:  $item['mediaType'],
                 posterPath: $detail['posterPath'],
                 ratingKey:  $ratingKey,
+                available:  $ratingKey !== 0,
                 watched:    $watchedAt !== null,
                 requestedAt: $item['requestedAt'],
                 genres:     $detail['genres'],

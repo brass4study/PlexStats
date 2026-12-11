@@ -26,16 +26,24 @@ final class WatchCountsApiController
 
         // Sin integración Tautulli: retorna ceros
         if ($this->watchRepository === null) {
-            echo json_encode(['byUser' => [], 'total' => 0], JSON_THROW_ON_ERROR);
+            echo json_encode(
+                ['byUser' => [], 'total' => 0, 'unwatchedByUser' => [], 'unwatchedTotal' => 0],
+                JSON_THROW_ON_ERROR,
+            );
             return;
         }
 
         try {
+            // getRequestedRatingKeysByUserForYear ya excluye las solicitudes sin
+            // ratingKey (no disponibles aún en Plex), así que estos ratingKeys
+            // representan únicamente contenido disponible.
             $requestedByUser = $this->userRepository->getRequestedRatingKeysByUserForYear($year);
             $watchedByUser   = $this->watchRepository->getWatchedRatingKeysByPlexUser();
 
-            $byUser = [];
-            $total  = 0;
+            $byUser          = [];
+            $unwatchedByUser = [];
+            $total           = 0;
+            $unwatchedTotal  = 0;
 
             foreach ($requestedByUser as $overseerrUserId => $ratingKeys) {
                 $watched = 0;
@@ -47,11 +55,23 @@ final class WatchCountsApiController
                         }
                     }
                 }
-                $byUser[$overseerrUserId] = $watched;
-                $total += $watched;
+                $unwatched = count($ratingKeys) - $watched;
+
+                $byUser[$overseerrUserId]          = $watched;
+                $unwatchedByUser[$overseerrUserId] = $unwatched;
+                $total          += $watched;
+                $unwatchedTotal += $unwatched;
             }
 
-            echo json_encode(['byUser' => $byUser, 'total' => $total], JSON_THROW_ON_ERROR);
+            echo json_encode(
+                [
+                    'byUser'          => $byUser,
+                    'total'           => $total,
+                    'unwatchedByUser' => $unwatchedByUser,
+                    'unwatchedTotal'  => $unwatchedTotal,
+                ],
+                JSON_THROW_ON_ERROR,
+            );
         } catch (Throwable $e) {
             http_response_code(502);
             echo json_encode(['error' => $e->getMessage()], JSON_THROW_ON_ERROR);

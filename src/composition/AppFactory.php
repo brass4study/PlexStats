@@ -26,6 +26,7 @@ use PlexStats\Infrastructure\Persistence\InMemory\SessionCache;
 use PlexStats\Infrastructure\Persistence\OverseerrRequestRepository;
 use PlexStats\Infrastructure\Persistence\OverseerrUserRepository;
 use PlexStats\Infrastructure\Persistence\TautulliWatchRepository;
+use PlexStats\Shared\BasePath;
 
 final class AppFactory
 {
@@ -80,7 +81,7 @@ final class AppFactory
         $watchCntCtrl = new WatchCountsApiController($repository, $watchRepository);
 
         // ── Rutas ─────────────────────────────────────────────────────
-        $router = new Router();
+        $router = new Router(BasePath::get());
 
         $router->add('GET', '/', static function () use ($auth, $dashCtrl): void {
             $auth->requireAuth();
