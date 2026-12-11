@@ -136,6 +136,10 @@
         <div class="stat-value text-muted" id="detailUnwatched">—</div>
         <div class="stat-label">No vistas</div>
       </div>
+      <div class="stat-card">
+        <div class="stat-value text-secondary" id="detailUnavailable">—</div>
+        <div class="stat-label">No disponibles</div>
+      </div>
     </div>
 
     <div id="detailProfile" class="row g-3 mb-4 d-none">
@@ -184,6 +188,8 @@
         <button type="button" class="btn btn-outline-secondary detail-filter-btn active" data-filter="all">Todos</button>
         <button type="button" class="btn btn-outline-secondary detail-filter-btn" data-filter="watched">Vistos</button>
         <button type="button" class="btn btn-outline-secondary detail-filter-btn" data-filter="unwatched">No vistos</button>
+        <button type="button" class="btn btn-outline-secondary detail-filter-btn" data-filter="available">Disponibles</button>
+        <button type="button" class="btn btn-outline-secondary detail-filter-btn" data-filter="unavailable">No disponibles</button>
       </div>
       <div class="ms-auto btn-group btn-group-sm" aria-label="Tamaño de vista">
         <button type="button" class="btn btn-outline-secondary view-btn active" data-view="lg" title="Grande">

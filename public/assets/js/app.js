@@ -49,6 +49,12 @@
     return date.toLocaleDateString('es-ES');
   }
 
+  function watchStatus(r) {
+    if (r.watched)     return { css: 'success',   text: 'Vista' };
+    if (!r.available)  return { css: 'secondary', text: 'Pendiente' };
+    return { css: 'muted', text: 'No vista' };
+  }
+
   function typeBadge(userType, permissions) {
     if ((permissions & 2) === 2) return '<span class="badge bg-danger">Admin</span>';
     if (userType === 2)          return '<span class="badge bg-info text-dark">Local</span>';
@@ -327,6 +333,8 @@
     const filtered = allRequests.filter(function (r) {
       if (currentDetailFilter === 'watched' && !r.watched) return false;
       if (currentDetailFilter === 'unwatched' && (r.watched || !r.available)) return false;
+      if (currentDetailFilter === 'available' && !r.available) return false;
+      if (currentDetailFilter === 'unavailable' && r.available) return false;
       if (q && !r.title.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -386,9 +394,10 @@
     document.getElementById('detailUserInfo').innerHTML =
       avatarEl + '<span class="fw-bold fs-5">' + esc(userName || ('Usuario #' + userId)) + '</span>';
     document.getElementById('detailYear').textContent      = currentYear;
-    document.getElementById('detailTotal').textContent     = '--';
-    document.getElementById('detailWatched').textContent   = '--';
-    document.getElementById('detailUnwatched').textContent = '--';
+    document.getElementById('detailTotal').textContent       = '--';
+    document.getElementById('detailWatched').textContent     = '--';
+    document.getElementById('detailUnwatched').textContent   = '--';
+    document.getElementById('detailUnavailable').textContent = '--';
     document.getElementById('detailWatchRate').textContent = '--';
     document.getElementById('detailMovieRatio').textContent = '--';
     document.getElementById('detailTvRatio').textContent = '--';
@@ -449,13 +458,15 @@
     document.getElementById('detailLoading').classList.add('d-none');
 
     allRequests = data.requests || [];
-    const watched   = allRequests.filter(function (r) { return r.watched; }).length;
-    const unwatched = allRequests.filter(function (r) { return r.available && !r.watched; }).length;
+    const watched     = allRequests.filter(function (r) { return r.watched; }).length;
+    const unwatched   = allRequests.filter(function (r) { return r.available && !r.watched; }).length;
+    const unavailable = allRequests.filter(function (r) { return !r.available; }).length;
     const profile = data.profile || {};
 
-    document.getElementById('detailTotal').textContent     = allRequests.length.toLocaleString('es-ES');
-    document.getElementById('detailWatched').textContent   = watched.toLocaleString('es-ES');
-    document.getElementById('detailUnwatched').textContent = unwatched.toLocaleString('es-ES');
+    document.getElementById('detailTotal').textContent       = allRequests.length.toLocaleString('es-ES');
+    document.getElementById('detailWatched').textContent     = watched.toLocaleString('es-ES');
+    document.getElementById('detailUnwatched').textContent   = unwatched.toLocaleString('es-ES');
+    document.getElementById('detailUnavailable').textContent = unavailable.toLocaleString('es-ES');
     document.getElementById('detailWatchRate').textContent = (profile.watchedPercentage ?? 0).toLocaleString('es-ES') + '%';
     document.getElementById('detailMovieRatio').textContent = (profile.movieCount ?? 0).toLocaleString('es-ES') + ' (' + (profile.moviePercentage ?? 0).toLocaleString('es-ES') + '%)';
     document.getElementById('detailTvRatio').textContent = (profile.tvCount ?? 0).toLocaleString('es-ES') + ' (' + (profile.tvPercentage ?? 0).toLocaleString('es-ES') + '%)';
@@ -508,16 +519,19 @@
         ? '<span class="badge bg-success position-absolute top-0 end-0 m-1"><i class="fas fa-check"></i></span>'
         : '';
 
+      const unavailableBadge = !r.available
+        ? '<span class="badge bg-secondary position-absolute top-0 start-0 m-1" title="No disponible en Plex todav&iacute;a"><i class="fas fa-hourglass-half"></i></span>'
+        : '';
+
       const typeBadgeHtml = r.mediaType === 'tv'
         ? '<span class="badge bg-info text-dark">Serie</span>'
         : '<span class="badge bg-primary">Pel&iacute;cula</span>';
 
+      const status = watchStatus(r);
       const watchStatusIcon = r.watched
         ? '<span class="watch-status-icon text-success"><i class="fas fa-check-circle"></i></span>'
-        : '';
-      const watchStatusLabel = r.watched
-        ? '<span class="watch-status-label text-success">Vista</span>'
-        : '<span class="watch-status-label text-muted">No vista</span>';
+        : (!r.available ? '<span class="watch-status-icon text-secondary"><i class="fas fa-hourglass-half"></i></span>' : '');
+      const watchStatusLabel = '<span class="watch-status-label text-' + status.css + '">' + status.text + '</span>';
 
       let cardHtml;
       if (isList) {
@@ -539,6 +553,7 @@
             '<div class="request-poster-wrap position-relative">' +
               posterHtml +
               watchBadge +
+              unavailableBadge +
             '</div>' +
             '<div class="request-card-body">' +
               '<div class="request-title" title="' + esc(r.title) + '">' + esc(r.title) + '</div>' +
@@ -558,9 +573,8 @@
       const typeLabel = r.mediaType === 'tv'
         ? '<span class="badge bg-info text-dark">Serie</span>'
         : '<span class="badge bg-primary">Pel&iacute;cula</span>';
-      const statusLabel = r.watched
-        ? '<span class="text-success fw-semibold">Vista</span>'
-        : '<span class="text-muted fw-semibold">No vista</span>';
+      const status = watchStatus(r);
+      const statusLabel = '<span class="text-' + status.css + ' fw-semibold">' + status.text + '</span>';
 
       return ''
         + '<div class="request-table-row' + (r.watched ? ' request-table-row--watched' : '') + '">'
